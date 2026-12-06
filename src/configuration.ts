@@ -28,7 +28,8 @@ export const configure = (
   const { symbolConfig, tableConfig } = config;
 
   const visualVariables: Array<
-    (SizeVariableProperties & { type: "size" }) | (ColorVariableProperties & { type: "color" })
+    | (SizeVariableProperties & { type: "size" })
+    | (ColorVariableProperties & { type: "color" })
   > = [];
   if (symbolConfig.size) {
     visualVariables.push({
@@ -46,7 +47,9 @@ export const configure = (
   }
 
   const primaryField =
-    symbolConfig.color?.field ?? symbolConfig.size?.field ?? layer.objectIdField;
+    symbolConfig.color?.field ??
+    symbolConfig.size?.field ??
+    layer.objectIdField;
 
   const renderer = new UniqueValueRenderer({
     field: primaryField,
@@ -56,7 +59,7 @@ export const configure = (
       outline: { color: "white", width: 0.5 },
     }),
     uniqueValueInfos: [],
-    visualVariables
+    visualVariables,
   });
   layer.renderer = renderer;
 
