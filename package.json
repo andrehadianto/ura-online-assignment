@@ -12,8 +12,10 @@
     "@arcgis/core": "^5.1.15",
     "@arcgis/map-components": "^5.1.15",
     "@arcgis/map-components-react": "^5.1.15",
+    "@tailwindcss/vite": "^4.3.5",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
