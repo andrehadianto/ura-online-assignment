@@ -4,6 +4,7 @@ import type { ArcgisFeatureTable } from "@arcgis/map-components/components/arcgi
 import FeatureLayer from "@arcgis/core/layers/FeatureLayer";
 import { useCallback, useRef, useState } from "react";
 
+import { LANDSCAPE_TREE_FIELDS, LandscapeTreeField } from "@/common/constants/constants";
 import { Configuration, configure } from "@/libs/arcgis/configuration";
 
 import "@arcgis/map-components/components/arcgis-map";
@@ -34,7 +35,7 @@ const CONFIG: Configuration = {
     },
   },
   tableConfig: {
-    columns: ["Leaf_Area", "Leaf_Bmass"],
+    columns: Object.keys(LANDSCAPE_TREE_FIELDS) as LandscapeTreeField[],
   },
 };
 
