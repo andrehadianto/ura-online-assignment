@@ -1,12 +1,20 @@
-import { useCallback, useRef, useState } from "react";
+import type { ArcgisMapCustomEvent } from "@arcgis/map-components";
+import type { ArcgisFeatureTable } from "@arcgis/map-components/components/arcgis-feature-table";
+
 import FeatureLayer from "@arcgis/core/layers/FeatureLayer";
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useRef, useState } from "react";
+
+import { Configuration, configure } from "../configuration";
+
 import "@arcgis/map-components/components/arcgis-map";
 import "@arcgis/map-components/components/arcgis-legend";
 import "@arcgis/map-components/components/arcgis-feature-table";
 import "@arcgis/map-components/components/arcgis-expand";
-import type { ArcgisMapCustomEvent } from "@arcgis/map-components";
-import type { ArcgisFeatureTable } from "@arcgis/map-components/components/arcgis-feature-table";
-import { Configuration, configure } from "./configuration";
+
+export const Route = createFileRoute("/")({
+  component: Home,
+});
 
 // This is a REST API - you can open this url on the browser to see the available fields in the layer
 const FEATURE_LAYER_URL =
@@ -42,7 +50,7 @@ const CONFIG: Configuration = {
  *   configure(layer, tableRef.current, newConfig);
  * }
  */
-export default function App() {
+export default function Home() {
   const [layer, setLayer] = useState<FeatureLayer | null>(null);
   const tableRef = useRef<ArcgisFeatureTable | null>(null);
   const handleReady = useCallback((event: ArcgisMapCustomEvent<void>) => {
@@ -77,12 +85,12 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex flex-col h-screen w-screen">
+    <div className="flex h-screen w-screen flex-col">
       <arcgis-map
         id="map"
         basemap="topo-vector"
         onarcgisViewReadyChange={handleReady}
-        className="flex-1 min-h-0"
+        className="min-h-0 flex-1"
       >
         <arcgis-expand slot="bottom-left" expanded>
           <arcgis-legend />
