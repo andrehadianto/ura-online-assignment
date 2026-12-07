@@ -17,6 +17,8 @@ The map is rendered using the [ArcGIS Maps SDK for Javascript](https://developer
 
 # Thought Processes
 
+## The First Step
+
 1. Assignment requires me to have a backend and maybe a local db to support creating-custom-config/sharing-custom-config/default-config-for-each-user
 2. Vite SPA doesnt support backend. doesnt make sense to spin a new backend for a small scale API.
 3. Refactor Vite SPA to tanstack-start fullstack framework.
@@ -26,3 +28,24 @@ The map is rendered using the [ArcGIS Maps SDK for Javascript](https://developer
 4. Enforcing linting and formatting for better multi-dev experience. uses oxc rather than prettier/eslint for its blazing speed performance (since it's written in Rust)
 5. Added tailwind since that's what I'm used to.
 6. This sets my coding environment.
+
+## Planning
+
+1. backend needs to be able to do the following:
+
+- have a default (symbology and attribute display) configuration
+- create a new configuration
+- update existing configuration
+- delete existing configuration
+- set a new configuration as default
+- share existing configuration
+
+2. to keep it simple, will make use of localStorage, browser's built-in key-value storage to store the configs
+
+3. to make it share-able, i'm thinking of base64 encoding. to make it fancier, i can even add a secret salt before hashing, keeping it short to 8 character combination for each configuration.
+
+4. with more time, I'd focus on the UIUX. I'll utilise mobbin's mcp and my personal figma-mcp-bridge to mock some designs on figma.
+
+5. I'll create a proper AGENTS.md guideline for the UIUX implementation and use AI to work on the components.
+
+## What I did
