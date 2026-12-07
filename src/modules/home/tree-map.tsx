@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { LANDSCAPE_TREE_FIELDS, LandscapeTreeField } from "@/common/constants/constants";
 import { Configuration, configure } from "@/libs/arcgis/configuration";
+import Sidebar from "@/modules/home/sidebar";
 
 import "@arcgis/map-components/components/arcgis-map";
 import "@arcgis/map-components/components/arcgis-legend";
@@ -47,6 +48,7 @@ const CONFIG: Configuration = {
  * }
  */
 export default function TreeMap() {
+  const [collapsed, setCollapsed] = useState(false);
   const [layer, setLayer] = useState<FeatureLayer | null>(null);
   const tableRef = useRef<ArcgisFeatureTable | null>(null);
   const handleReady = useCallback((event: ArcgisMapCustomEvent<void>) => {
@@ -80,31 +82,38 @@ export default function TreeMap() {
     });
   }, []);
 
+  const handleTableRef = useCallback(
+    (el: ArcgisFeatureTable | null) => {
+      if (!el || !layer) return;
+      tableRef.current = el;
+      configure(layer, el, CONFIG);
+    },
+    [layer],
+  );
+
   return (
-    <div className="flex h-screen w-screen flex-col">
-      <arcgis-map
-        id="map"
-        basemap="topo-vector"
-        onarcgisViewReadyChange={handleReady}
-        className="min-h-0 flex-1"
-      >
-        <arcgis-expand slot="bottom-left" expanded>
-          <arcgis-legend />
-        </arcgis-expand>
-      </arcgis-map>
-      {layer && (
-        <arcgis-feature-table
-          ref={(el) => {
-            if (el) {
-              tableRef.current = el;
-              configure(layer, el, CONFIG);
-            }
-          }}
-          referenceElement="map"
-          layer={layer}
-          className="h-[40vh]"
-        />
-      )}
+    <div className="flex h-screen w-screen">
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((prev) => !prev)} />
+      <main className="flex min-w-0 flex-1 flex-col">
+        <arcgis-map
+          id="map"
+          basemap="topo-vector"
+          onarcgisViewReadyChange={handleReady}
+          className="min-h-0 flex-1"
+        >
+          <arcgis-expand slot="bottom-left" expanded>
+            <arcgis-legend />
+          </arcgis-expand>
+        </arcgis-map>
+        {layer && (
+          <arcgis-feature-table
+            ref={handleTableRef}
+            referenceElement="map"
+            layer={layer}
+            className="h-[40vh]"
+          />
+        )}
+      </main>
     </div>
   );
 }
