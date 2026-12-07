@@ -77,19 +77,12 @@ export default function App() {
   }, []);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100vh",
-        width: "100vw",
-      }}
-    >
+    <div className="flex flex-col h-screen w-screen">
       <arcgis-map
         id="map"
         basemap="topo-vector"
         onarcgisViewReadyChange={handleReady}
-        style={{ flex: 1, minHeight: 0 }}
+        className="flex-1 min-h-0"
       >
         <arcgis-expand slot="bottom-left" expanded>
           <arcgis-legend />
@@ -105,7 +98,7 @@ export default function App() {
           }}
           referenceElement="map"
           layer={layer}
-          style={{ height: "40vh" }}
+          className="h-[40vh]"
         />
       )}
     </div>
