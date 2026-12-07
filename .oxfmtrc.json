@@ -30,7 +30,7 @@
     ],
   },
   "sortTailwindcss": {
-    "stylesheet": "./src/index.css",
+    "stylesheet": "./src/styles/base.css",
     "functions": [
       "clsx",
       "cn"
