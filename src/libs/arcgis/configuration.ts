@@ -8,7 +8,7 @@ import SimpleMarkerSymbol from "@arcgis/core/symbols/SimpleMarkerSymbol";
 import FieldColumnTemplate from "@arcgis/core/widgets/FeatureTable/support/FieldColumnTemplate";
 import TableTemplate from "@arcgis/core/widgets/FeatureTable/support/TableTemplate";
 
-import { LandscapeTreeField } from "@/common/constants/constants";
+import { LandscapeTreeField } from "@/libs/arcgis/constants";
 
 type SizeStop = { value: number; size: number };
 type ColorStop = { value: number; color: string };

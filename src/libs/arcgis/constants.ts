@@ -1,3 +1,7 @@
+// This is a REST API - you can open this url on the browser to see the available fields in the layer
+export const FEATURE_LAYER_URL =
+  "https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/Landscape_Trees/FeatureServer/0";
+
 import type { FieldType } from "@arcgis/core/portal/jsonTypes";
 
 // Source: Landscape_Trees/FeatureServer/0?f=json (fields[].name -> fields[].type)
