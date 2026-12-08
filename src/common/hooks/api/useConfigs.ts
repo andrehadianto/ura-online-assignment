@@ -3,7 +3,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import type { SavedConfig } from "@/common/types/config";
 
 export type ConfigsParams = {
-  kind?: SavedConfig["kind"];
   visibility?: SavedConfig["visibility"];
 };
 

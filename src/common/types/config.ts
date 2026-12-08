@@ -1,11 +1,11 @@
-import type { Configuration } from "@/libs/arcgis/configuration";
+import { Configuration } from "@/common/schemas/configs";
 
 export type SavedConfig = {
   id: string;
   name: string;
-  kind: "standard" | "custom";
   visibility: "private" | "public";
   isMine: boolean;
+  isDefault: boolean;
   createdAt: string;
   config: Configuration;
 };

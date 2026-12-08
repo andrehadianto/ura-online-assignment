@@ -1,6 +1,14 @@
 @import "@arcgis/core/assets/esri/themes/light/main.css";
 @import "tailwindcss";
 
+/* Warm neutrals from the Figma mocks. */
+@theme {
+  --color-panel: #f9f7f5; /* sidebar */
+  --color-surface: #fefdfc; /* raised things on the panel: active card */
+  --color-line: #e2dfdb; /* borders on the panel */
+  --color-hover: #f0eeeb; /* hover fill on the panel */
+}
+
 html,
 body,
 #root {
@@ -8,4 +16,19 @@ body,
   padding: 0;
   height: 100%;
   width: 100%;
+}
+
+/* Minimal scrollbars: thin slate thumb, no track. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+}
+/* Safari before scrollbar-color support; Chrome/Firefox ignore these once the lines above apply. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--color-slate-300);
 }

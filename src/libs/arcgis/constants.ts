@@ -63,5 +63,3 @@ export const LANDSCAPE_TREE_FIELDS = {
   Latitude: "esriFieldTypeDouble",
   Crown_Height: "esriFieldTypeDouble",
 } as const satisfies Record<string, FieldType>;
-
-export type LandscapeTreeField = keyof typeof LANDSCAPE_TREE_FIELDS;
