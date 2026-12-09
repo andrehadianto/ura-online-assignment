@@ -2,6 +2,10 @@
 export const FEATURE_LAYER_URL =
   "https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/Landscape_Trees/FeatureServer/0";
 
+// Middle of the layer's extent (all trees sit within ~1 km of it). Zoom 16 fits them in the map pane.
+export const TREES_CENTER: [longitude: number, latitude: number] = [-82.4411, 35.6122];
+export const TREES_ZOOM = 16;
+
 import type { FieldType } from "@arcgis/core/portal/jsonTypes";
 
 // Source: Landscape_Trees/FeatureServer/0?f=json (fields[].name -> fields[].type)

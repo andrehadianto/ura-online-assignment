@@ -1,0 +1,35 @@
+/*
+ * Re-theme the ArcGIS components (table, popup, legend, zoom/home) to the app's palette.
+ * They render inside shadow DOM, so normal selectors can't reach them; these Calcite
+ * custom properties inherit through it. Loaded after the esri theme in base.css; the mode
+ * classes are listed because the theme sets the same variables on them too.
+ */
+:root,
+.calcite-mode-light,
+.calcite-mode-auto {
+  --calcite-font-family: var(--font-sans);
+  --calcite-corner-radius: var(--radius-md);
+
+  /* Brand = the app's solid button (slate-800), not esri blue. */
+  --calcite-color-brand: var(--color-slate-800);
+  --calcite-color-brand-hover: var(--color-slate-700);
+  --calcite-color-brand-press: var(--color-slate-900);
+  --calcite-color-brand-underline: var(--color-slate-400);
+  --calcite-color-text-link: var(--color-slate-800);
+
+  /* Surfaces: warm neutrals from base.css. */
+  --calcite-color-background: var(--color-panel);
+  --calcite-color-foreground-1: var(--color-surface); /* cells, popup body */
+  --calcite-color-foreground-2: var(--color-hover); /* hovered row/button */
+  --calcite-color-foreground-3: var(--color-line); /* pressed */
+  --calcite-color-foreground-current: var(--color-hover); /* selected row */
+
+  --calcite-color-border-1: var(--color-line);
+  --calcite-color-border-2: var(--color-line);
+  --calcite-color-border-3: var(--color-hover);
+  --calcite-color-border-input: var(--color-slate-300); /* same as fieldBox */
+
+  --calcite-color-text-1: var(--color-slate-900);
+  --calcite-color-text-2: var(--color-slate-600);
+  --calcite-color-text-3: var(--color-slate-500);
+}

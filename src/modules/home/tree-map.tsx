@@ -4,6 +4,8 @@ import type { ArcgisFeatureTable } from "@arcgis/map-components/components/arcgi
 
 import { whenOnce } from "@arcgis/core/core/reactiveUtils";
 import FeatureLayer from "@arcgis/core/layers/FeatureLayer";
+import FeatureEffect from "@arcgis/core/layers/support/FeatureEffect";
+import LayerSearchSource from "@arcgis/core/widgets/Search/LayerSearchSource";
 import { useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -13,13 +15,18 @@ import { useConfigs } from "@/common/hooks/api/useConfigs";
 import { useSaveConfig } from "@/common/hooks/api/useSaveConfig";
 import { Configuration } from "@/common/schemas/configs";
 import { configure } from "@/libs/arcgis/configuration";
-import { FEATURE_LAYER_URL } from "@/libs/arcgis/constants";
+import { FEATURE_LAYER_URL, TREES_CENTER, TREES_ZOOM } from "@/libs/arcgis/constants";
 import Sidebar from "@/modules/home/sidebar";
 
 import "@arcgis/map-components/components/arcgis-map";
 import "@arcgis/map-components/components/arcgis-legend";
 import "@arcgis/map-components/components/arcgis-feature-table";
 import "@arcgis/map-components/components/arcgis-expand";
+import "@arcgis/map-components/components/arcgis-home";
+import "@arcgis/map-components/components/arcgis-zoom";
+import "@arcgis/map-components/components/arcgis-search";
+import "@arcgis/map-components/components/arcgis-basemap-toggle";
+import "@arcgis/map-components/components/arcgis-scale-bar";
 
 /**
  * Sample usage of the configure function:
@@ -30,6 +37,7 @@ import "@arcgis/map-components/components/arcgis-expand";
  */
 export default function TreeMap() {
   const tableRef = useRef<ArcgisFeatureTable | null>(null);
+  const searchRef = useRef<HTMLArcgisSearchElement | null>(null);
 
   const [collapsed, setCollapsed] = useState(false);
   const [layer, setLayer] = useState<FeatureLayer | null>(null);
@@ -69,6 +77,23 @@ export default function TreeMap() {
     [layerView],
   );
 
+  // Rows ticked in the table stay bright; every other tree fades. Nothing ticked = no effect.
+  useEffect(() => {
+    const table = tableRef.current;
+    if (!layerView || !table) return;
+    const dim = () => {
+      const objectIds = table.highlightIds.toArray().map(Number);
+      layerView.featureEffect = objectIds.length
+        ? new FeatureEffect({
+            filter: { objectIds },
+            excludedEffect: "opacity(20%) grayscale(100%)",
+          })
+        : null;
+    };
+    const handle = table.highlightIds.on("change", dim);
+    return () => handle.remove();
+  }, [layerView]);
+
   const handleReady = useCallback((event: ArcgisMapCustomEvent<void>) => {
     const view = event.target.view;
 
@@ -94,8 +119,21 @@ export default function TreeMap() {
     });
 
     view?.map?.add(layer);
+
+    // Search the trees only, not the world geocoder. Picking a result zooms there and opens its popup.
+    searchRef.current?.sources.add(
+      new LayerSearchSource({
+        layer,
+        name: "Trees",
+        placeholder: "Tree ID or species",
+        searchFields: ["Tree_ID", "Cmn_Name", "Sci_Name"],
+        displayField: "Cmn_Name",
+        suggestionTemplate: "{Cmn_Name} · Tree {Tree_ID}",
+        exactMatch: false,
+        outFields: ["*"],
+      }),
+    );
     layer.when(() => {
-      if (layer.fullExtent) view?.goTo(layer.fullExtent).catch(() => {});
       setLayer(layer);
       view?.whenLayerView(layer).then(setLayerView);
     });
@@ -140,9 +178,18 @@ export default function TreeMap() {
         <arcgis-map
           id="map"
           basemap="topo-vector"
+          center={TREES_CENTER}
+          zoom={TREES_ZOOM}
           onarcgisViewReadyChange={handleReady}
           className="min-h-0 flex-1"
         >
+          {/* Home returns to the start view above, i.e. where the trees are. */}
+          <arcgis-zoom slot="top-left" />
+          <arcgis-home slot="top-left" />
+          <arcgis-search ref={searchRef} slot="top-right" includeDefaultSourcesDisabled />
+          {/* Legacy basemap ids, so no API key is needed. */}
+          <arcgis-basemap-toggle slot="bottom-right" nextBasemap="hybrid" />
+          <arcgis-scale-bar slot="bottom-right" unit="metric" />
           <arcgis-expand slot="bottom-left" expanded>
             <arcgis-legend />
           </arcgis-expand>

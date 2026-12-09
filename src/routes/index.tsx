@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { HomeError } from "@/modules/home/home-error";
+import { HomeSkeleton } from "@/modules/home/home-skeleton";
 import TreeMap from "@/modules/home/tree-map";
 
 export const Route = createFileRoute("/")({
@@ -8,9 +10,7 @@ export const Route = createFileRoute("/")({
   validateSearch: (search): { config?: string } => ({
     config: typeof search.config === "string" ? search.config : undefined,
   }),
-  pendingComponent: () => <p>Loading configurations...</p>,
-  errorComponent: ({ error }) => (
-    <p>Couldn't load configurations: {error instanceof Error ? error.message : "Unknown error"}</p>
-  ),
+  pendingComponent: HomeSkeleton,
+  errorComponent: HomeError,
   component: TreeMap,
 });

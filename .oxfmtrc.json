@@ -27,7 +27,7 @@
       "side_effect",
       "side_effect_style",
       "unknown"
-    ],
+    ]
   },
   "sortTailwindcss": {
     "stylesheet": "./src/styles/base.css",

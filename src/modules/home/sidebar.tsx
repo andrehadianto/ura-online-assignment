@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Accordion } from "@/common/components/accordion";
 import { Button } from "@/common/components/buttons";
 import { TextInput } from "@/common/components/fields/text-input";
 import { useDeleteConfig } from "@/common/hooks/api/useDeleteConfig";
@@ -167,8 +168,9 @@ export default function Sidebar({
             }}
           />
         ) : (
-          <div className="space-y-5 p-3">
-            <div className="flex gap-2">
+          // Fixed top (search) and bottom (browse); the groups share the height between them.
+          <div className="flex h-full flex-col gap-4 p-3">
+            <div className="flex shrink-0 gap-2">
               <TextInput
                 type="search"
                 label="Search configs"
@@ -182,32 +184,63 @@ export default function Sidebar({
             </div>
 
             {query && matching.length === 0 && (
-              <p className="px-3 text-sm text-slate-500">No configs match “{search.trim()}”.</p>
+              <p className="shrink-0 px-3 text-sm text-slate-500">
+                No configs match “{search.trim()}”.
+              </p>
             )}
 
-            {groups.map(([label, items]) =>
-              items.length === 0 ? null : (
-                <section key={label} aria-label={label} className="space-y-1.5">
-                  <h2 className="flex justify-between px-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                    {label}
-                    <span className="font-normal tracking-normal">{items.length}</span>
-                  </h2>
-                  <ul className="flex flex-col gap-0.5">
-                    {items.map((c) => (
-                      <ConfigListItem
-                        key={c.id}
-                        config={c}
-                        active={c.id === activeId}
-                        onSelect={onSelect}
-                        actions={actionsFor(c)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ),
-            )}
+            {/* Lists keep their natural height until they don't fit, then shrink in proportion and
+                scroll inside, never below 3 cards. If even that doesn't fit, this area scrolls. */}
+            <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+              {groups.map(([label, items]) =>
+                items.length === 0 ? null : (
+                  <Accordion key={label}>
+                    {({ open, triggerProps, panelProps }) => (
+                      // `contents`: header and list become flex items of the area above, so only the
+                      // list shrinks and the header can never be covered by the group above it.
+                      <section aria-label={label} className="contents">
+                        <h2 className="shrink-0 [section+section>&]:mt-3">
+                          <button
+                            {...triggerProps}
+                            className="flex w-full items-center gap-1.5 rounded px-3 py-1 text-xs font-semibold tracking-wide text-slate-500 uppercase hover:bg-hover"
+                          >
+                            <span
+                              aria-hidden
+                              className="text-[10px] transition-transform"
+                              style={{ transform: open ? "rotate(90deg)" : undefined }}
+                            >
+                              ▶
+                            </span>
+                            <span className="flex-1 text-left">{label}</span>
+                            <span className="font-normal tracking-normal">{items.length}</span>
+                          </button>
+                        </h2>
+                        <ul
+                          {...panelProps}
+                          // Gutter always reserved, so cards are the same width with or without a scrollbar.
+                          className="flex [scrollbar-gutter:stable] flex-col gap-0.5 overflow-y-auto"
+                          // At least 3 cards stay visible when open (fewer if the group has fewer).
+                          // ponytail: 3.875rem is one card + gap, measure the 3rd card if cards change height
+                          style={{ minHeight: `${Math.min(items.length, 3) * 3.875}rem` }}
+                        >
+                          {items.map((c) => (
+                            <ConfigListItem
+                              key={c.id}
+                              config={c}
+                              active={c.id === activeId}
+                              onSelect={onSelect}
+                              actions={actionsFor(c)}
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                  </Accordion>
+                ),
+              )}
+            </div>
 
-            <Button variant="outline" className="w-full" onClick={() => setBrowsing(true)}>
+            <Button variant="outline" className="w-full shrink-0" onClick={() => setBrowsing(true)}>
               Browse shared configs
             </Button>
           </div>
