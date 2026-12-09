@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as MeRouteImport } from './routes/me'
+import { Route as OpenapiDotjsonRouteImport } from './routes/openapi[.]json'
 import { Route as ConfigsIndexRouteImport } from './routes/configs/index'
 import { Route as ConfigsPublicRouteImport } from './routes/configs/public'
 import { Route as ConfigsIdIndexRouteImport } from './routes/configs/$id/index'
@@ -22,9 +24,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MeRoute = MeRouteImport.update({
   id: '/me',
   path: '/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpenapiDotjsonRoute = OpenapiDotjsonRouteImport.update({
+  id: '/openapi.json',
+  path: '/openapi.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfigsIndexRoute = ConfigsIndexRouteImport.update({
@@ -55,7 +67,9 @@ const ConfigsIdSaveRoute = ConfigsIdSaveRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
   '/me': typeof MeRoute
+  '/openapi.json': typeof OpenapiDotjsonRoute
   '/configs/public': typeof ConfigsPublicRoute
   '/configs/': typeof ConfigsIndexRoute
   '/configs/$id/default': typeof ConfigsIdDefaultRoute
@@ -64,7 +78,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
   '/me': typeof MeRoute
+  '/openapi.json': typeof OpenapiDotjsonRoute
   '/configs/public': typeof ConfigsPublicRoute
   '/configs': typeof ConfigsIndexRoute
   '/configs/$id/default': typeof ConfigsIdDefaultRoute
@@ -74,7 +90,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
   '/me': typeof MeRoute
+  '/openapi.json': typeof OpenapiDotjsonRoute
   '/configs/public': typeof ConfigsPublicRoute
   '/configs/': typeof ConfigsIndexRoute
   '/configs/$id/default': typeof ConfigsIdDefaultRoute
@@ -85,7 +103,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/docs'
     | '/me'
+    | '/openapi.json'
     | '/configs/public'
     | '/configs/'
     | '/configs/$id/default'
@@ -94,7 +114,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/docs'
     | '/me'
+    | '/openapi.json'
     | '/configs/public'
     | '/configs'
     | '/configs/$id/default'
@@ -103,7 +125,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/docs'
     | '/me'
+    | '/openapi.json'
     | '/configs/public'
     | '/configs/'
     | '/configs/$id/default'
@@ -113,7 +137,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DocsRoute: typeof DocsRoute
   MeRoute: typeof MeRoute
+  OpenapiDotjsonRoute: typeof OpenapiDotjsonRoute
   ConfigsPublicRoute: typeof ConfigsPublicRoute
   ConfigsIndexRoute: typeof ConfigsIndexRoute
   ConfigsIdDefaultRoute: typeof ConfigsIdDefaultRoute
@@ -130,11 +156,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/me': {
       id: '/me'
       path: '/me'
       fullPath: '/me'
       preLoaderRoute: typeof MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/openapi.json': {
+      id: '/openapi.json'
+      path: '/openapi.json'
+      fullPath: '/openapi.json'
+      preLoaderRoute: typeof OpenapiDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configs/': {
@@ -177,7 +217,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DocsRoute: DocsRoute,
   MeRoute: MeRoute,
+  OpenapiDotjsonRoute: OpenapiDotjsonRoute,
   ConfigsPublicRoute: ConfigsPublicRoute,
   ConfigsIndexRoute: ConfigsIndexRoute,
   ConfigsIdDefaultRoute: ConfigsIdDefaultRoute,
