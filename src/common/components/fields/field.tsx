@@ -6,7 +6,7 @@ import { cn } from "@/libs/cn";
 
 // The bordered box shared by every input-like field.
 export const fieldBox = tv({
-  base: "flex w-full items-center gap-2 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus-within:ring-2 focus-within:ring-slate-400",
+  base: "flex h-8 w-full items-center gap-2 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus-within:ring-2 focus-within:ring-slate-400",
   variants: {
     invalid: { true: "border-red-500" },
   },

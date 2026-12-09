@@ -12,8 +12,8 @@ const button = tv({
       accent: "bg-amber-600 text-white hover:bg-amber-500",
     },
     size: {
-      sm: "px-2 py-1 text-xs",
-      md: "px-3 py-1.5 text-sm",
+      sm: "h-6 px-2 text-xs",
+      md: "h-8 px-3 text-sm", // same height as fieldBox, so buttons sit level with inputs
     },
     loading: { true: "cursor-wait disabled:opacity-100" },
   },

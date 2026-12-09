@@ -1,14 +1,17 @@
-import type { SavedConfig } from "@/common/types/config";
+import { createHash } from "node:crypto";
+
+import type { BrowsePage, Me, SavedConfig } from "@/common/types/config";
 
 import {
+  BrowseQuery,
   Configuration,
   ConfigurationCreate,
   ConfigurationPatch,
   LandscapeTreeField,
 } from "@/common/schemas/configs";
 import { LANDSCAPE_TREE_FIELDS } from "@/libs/arcgis/constants";
-
-type StoredConfig = Omit<SavedConfig, "isMine" | "isDefault"> & { ownerId: string };
+import { NOW, db, tx } from "@/server/db";
+import { seed } from "@/server/seed";
 
 const ALL_COLUMNS = Object.keys(LANDSCAPE_TREE_FIELDS) as LandscapeTreeField[];
 
@@ -33,113 +36,172 @@ const STARTER: Configuration = {
   tableConfig: { columns: ALL_COLUMNS },
 };
 
-const isVisible = (c: StoredConfig, deviceId: string) =>
-  c.visibility === "public" || c.ownerId === deviceId;
+// ---------- reads ----------
 
-function ensureStarter(deviceId: string) {
-  if (seenDevices.has(deviceId)) return;
-  seenDevices.add(deviceId);
-  const id = crypto.randomUUID();
-  configs.set(id, {
-    id,
-    name: "Starter",
-    visibility: "private",
-    ownerId: deviceId,
-    createdAt: new Date().toISOString(),
-    config: STARTER,
-  });
-  defaults.set(deviceId, id);
+// Public part of an identity, shown as name#tag. One-way, so it can't be turned back into the cookie.
+export const tagOf = (deviceId: string) =>
+  createHash("sha256").update(deviceId).digest("hex").slice(0, 6);
+
+// One row per config, from the point of view of :me. Callers add the WHERE.
+const SELECT = `
+  SELECT c.id, c.name, c.visibility, c.config, c.created_at, c.updated_at,
+         c.owner_id, o.nickname AS owner_nickname,
+         c.owner_id = me.id AS is_mine,
+         me.default_config_id IS c.id AS is_default,
+         EXISTS (SELECT 1 FROM saves s WHERE s.config_id = c.id AND s.user_id = :me) AS is_saved,
+         (SELECT COUNT(*) FROM saves s WHERE s.config_id = c.id) AS save_count
+  FROM configs c
+  JOIN users me ON me.id = :me
+  JOIN users o ON o.id = c.owner_id`;
+
+// Anything I'm allowed to open: mine, or published.
+const VISIBLE = `(c.visibility = 'public' OR c.owner_id = :me)`;
+// What my sidebar lists: mine, plus published ones I saved. A saved config hides while its owner has it private.
+const LISTED = `(c.owner_id = :me OR (c.visibility = 'public' AND is_saved))`;
+
+type Row = {
+  id: string;
+  name: string;
+  visibility: SavedConfig["visibility"];
+  config: string;
+  created_at: string;
+  updated_at: string;
+  owner_id: string;
+  owner_nickname: string | null;
+  is_mine: number;
+  is_default: number;
+  is_saved: number;
+  save_count: number;
+};
+
+const toSaved = (r: Row): SavedConfig => ({
+  id: r.id,
+  name: r.name,
+  visibility: r.visibility,
+  config: JSON.parse(r.config) as Configuration,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+  isMine: r.is_mine === 1,
+  isDefault: r.is_default === 1,
+  isSaved: r.is_saved === 1,
+  saveCount: r.save_count,
+  owner: `${r.owner_nickname ?? "anon"}#${tagOf(r.owner_id)}`,
+});
+
+export const listConfigs = (me: string): SavedConfig[] =>
+  (db.prepare(`${SELECT} WHERE ${LISTED} ORDER BY c.created_at`).all({ me }) as Row[]).map(toSaved);
+
+export const getConfig = (id: string, me: string, where = VISIBLE): SavedConfig | null => {
+  const row = db.prepare(`${SELECT} WHERE ${where} AND c.id = :id`).get({ me, id }) as
+    | Row
+    | undefined;
+  return row ? toSaved(row) : null;
+};
+
+const PAGE_SIZE = 20;
+const ORDER = {
+  saves: "save_count DESC, c.created_at DESC",
+  newest: "c.created_at DESC",
+} as const;
+
+const fuzzyPattern = (q: string) =>
+  `%${[...q.replace(/\s+/g, "")].map((ch) => ch.replace(/[\\%_]/g, "\\$&")).join("%")}%`;
+
+// Every published config, mine included. Fetches one extra row to know whether there's another page.
+export function browseConfigs(me: string, { q, sort, offset }: BrowseQuery): BrowsePage {
+  const rows = db
+    .prepare(
+      `${SELECT} WHERE c.visibility = 'public' AND c.name LIKE :pattern ESCAPE '\\'
+       ORDER BY ${ORDER[sort]}, c.id LIMIT :limit OFFSET :offset`,
+    )
+    .all({ me, pattern: fuzzyPattern(q), limit: PAGE_SIZE + 1, offset }) as Row[];
+  const hasMore = rows.length > PAGE_SIZE;
+  return {
+    items: rows.slice(0, PAGE_SIZE).map(toSaved),
+    nextOffset: hasMore ? offset + PAGE_SIZE : null,
+  };
 }
 
-export function setDefault(id: string, deviceId: string): boolean {
-  const config = configs.get(id);
-  if (!config || !isVisible(config, deviceId)) return false;
-  defaults.set(deviceId, id);
+// ---------- writes ----------
+
+// Every new device gets a users row plus its own Starter, set as default. No-op for known users.
+export function ensureUser(deviceId: string) {
+  tx(() => {
+    const isNew =
+      db.prepare("INSERT OR IGNORE INTO users (id) VALUES (?)").run(deviceId).changes === 1;
+    if (!isNew) return;
+    const id = crypto.randomUUID();
+    db.prepare(
+      "INSERT INTO configs (id, owner_id, name, visibility, config) VALUES (?, ?, 'Starter', 'private', ?)",
+    ).run(id, deviceId, JSON.stringify(STARTER));
+    db.prepare("UPDATE users SET default_config_id = ? WHERE id = ?").run(id, deviceId);
+  });
+}
+
+export function createConfig(me: string, input: ConfigurationCreate): SavedConfig {
+  const id = crypto.randomUUID(); // unguessable: the share link relies on this
+  db.prepare(
+    "INSERT INTO configs (id, owner_id, name, visibility, config) VALUES (?, ?, ?, 'private', ?)",
+  ).run(id, me, input.name, JSON.stringify(input.config));
+  return getConfig(id, me)!;
+}
+
+// Owner only. Missing and not-yours both return null (-> 404) so ids don't leak.
+export function updateConfig(
+  id: string,
+  me: string,
+  patch: ConfigurationPatch,
+): SavedConfig | null {
+  const current = getConfig(id, me);
+  if (!current?.isMine) return null;
+  const next = { ...current, ...patch };
+  db.prepare(
+    `UPDATE configs SET name = ?, visibility = ?, config = ?, updated_at = ${NOW}
+     WHERE id = ? AND owner_id = ?`,
+  ).run(next.name, next.visibility, JSON.stringify(next.config), id, me);
+  return getConfig(id, me);
+}
+
+export const deleteConfig = (id: string, me: string): boolean =>
+  db.prepare("DELETE FROM configs WHERE id = ? AND owner_id = ?").run(id, me).changes === 1;
+
+// Your default must be in your list: one of yours, or one you saved.
+export function setDefault(id: string, me: string): boolean {
+  if (!getConfig(id, me, LISTED)) return false;
+  db.prepare("UPDATE users SET default_config_id = ? WHERE id = ?").run(id, me);
   return true;
 }
 
-const toSaved = ({ ownerId, ...c }: StoredConfig, deviceId: string): SavedConfig => ({
-  ...c,
-  isMine: ownerId === deviceId,
-  isDefault: defaults.get(deviceId) === c.id,
-});
-
-export function listConfigs(deviceId: string): SavedConfig[] {
-  ensureStarter(deviceId); // ponytail: seeds on first list; move to getDeviceId() when it issues a new cookie
-  return [...configs.values()]
-    .filter((c) => isVisible(c, deviceId))
-    .map((c) => toSaved(c, deviceId));
-}
-export function updateConfig(
-  id: string,
-  deviceId: string,
-  patch: ConfigurationPatch,
-): SavedConfig | null {
-  const current = configs.get(id);
-  if (current?.ownerId !== deviceId) return null;
-  const next = { ...current, ...patch };
-  configs.set(id, next);
-  return toSaved(next, deviceId);
+// Bookmark someone else's published config. Saving your own makes no sense, so it 404s.
+export function saveConfig(id: string, me: string): boolean {
+  const config = getConfig(id, me);
+  if (!config || config.isMine || config.visibility !== "public") return false;
+  db.prepare("INSERT OR IGNORE INTO saves (user_id, config_id) VALUES (?, ?)").run(me, id);
+  return true;
 }
 
-export function deleteConfig(id: string, deviceId: string): boolean {
-  if (configs.get(id)?.ownerId !== deviceId) return false;
-  return configs.delete(id);
+export function unsaveConfig(id: string, me: string) {
+  tx(() => {
+    db.prepare("DELETE FROM saves WHERE user_id = ? AND config_id = ?").run(me, id);
+    // It's no longer in the list, so it can't stay the default.
+    db.prepare(
+      "UPDATE users SET default_config_id = NULL WHERE id = ? AND default_config_id = ?",
+    ).run(me, id);
+  });
 }
 
-export function createConfig(deviceId: string, input: ConfigurationCreate): SavedConfig {
-  const created: StoredConfig = {
-    id: crypto.randomUUID(),
-    ...input,
-    visibility: "private",
-    ownerId: deviceId,
-    createdAt: new Date().toISOString(),
+export const getMe = (me: string): Me => {
+  const row = db.prepare("SELECT nickname FROM users WHERE id = ?").get(me) as {
+    nickname: string | null;
   };
-  configs.set(created.id, created);
-  return toSaved(created, deviceId);
-}
-// ponytail: in-memory mock, lost on restart. SQLite replaces these; function signatures stay.
-const seenDevices = new Set<string>();
-const defaults = new Map<string, string>(); // deviceId -> configId
-const configs = new Map<string, StoredConfig>(
-  [
-    {
-      id: "mock-mine",
-      name: "Leaf area study",
-      visibility: "private",
-      ownerId: "mock-device",
-      createdAt: "2026-12-02T00:00:00.000Z",
-      config: {
-        symbolConfig: {
-          color: {
-            field: "Height",
-            stops: [
-              { value: 0, color: "#fff5e6" },
-              { value: 120, color: "#c2410c" },
-            ],
-          },
-        },
-        tableConfig: { columns: ["Tree_ID", "Cmn_Name", "Condition", "Height", "Leaf_Area"] },
-      },
-    },
-    {
-      id: "mock-shared",
-      name: "Air quality benefits",
-      visibility: "public",
-      ownerId: "someone-else",
-      createdAt: "2026-12-03T00:00:00.000Z",
-      config: {
-        symbolConfig: {
-          size: {
-            field: "PM2p5_Rmvd",
-            stops: [
-              { value: 0, size: 4 },
-              { value: 50, size: 30 },
-            ],
-          },
-        },
-        tableConfig: { columns: ["Tree_ID", "Cmn_Name", "PM2p5_Rmvd", "NO2_Rmvd", "O3_Rmvd"] },
-      },
-    },
-  ].map((c) => [c.id, c as StoredConfig]),
-);
+  return { nickname: row.nickname, tag: tagOf(me) };
+};
+
+export const setNickname = (me: string, nickname: string): Me => {
+  db.prepare("UPDATE users SET nickname = ? WHERE id = ?").run(nickname || null, me);
+  return getMe(me);
+};
+
+// ---------- seed ----------
+
+seed();

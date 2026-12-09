@@ -10,13 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as MeRouteImport } from './routes/me'
 import { Route as ConfigsIndexRouteImport } from './routes/configs/index'
-import { Route as ConfigsIdRouteImport } from './routes/configs/$id'
+import { Route as ConfigsPublicRouteImport } from './routes/configs/public'
+import { Route as ConfigsIdIndexRouteImport } from './routes/configs/$id/index'
 import { Route as ConfigsIdDefaultRouteImport } from './routes/configs/$id/default'
+import { Route as ConfigsIdSaveRouteImport } from './routes/configs/$id/save'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeRoute = MeRouteImport.update({
+  id: '/me',
+  path: '/me',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfigsIndexRoute = ConfigsIndexRouteImport.update({
@@ -24,48 +32,93 @@ const ConfigsIndexRoute = ConfigsIndexRouteImport.update({
   path: '/configs/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ConfigsIdRoute = ConfigsIdRouteImport.update({
-  id: '/configs/$id',
-  path: '/configs/$id',
+const ConfigsPublicRoute = ConfigsPublicRouteImport.update({
+  id: '/configs/public',
+  path: '/configs/public',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfigsIdIndexRoute = ConfigsIdIndexRouteImport.update({
+  id: '/configs/$id/',
+  path: '/configs/$id/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfigsIdDefaultRoute = ConfigsIdDefaultRouteImport.update({
-  id: '/default',
-  path: '/default',
-  getParentRoute: () => ConfigsIdRoute,
+  id: '/configs/$id/default',
+  path: '/configs/$id/default',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfigsIdSaveRoute = ConfigsIdSaveRouteImport.update({
+  id: '/configs/$id/save',
+  path: '/configs/$id/save',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/configs/$id': typeof ConfigsIdRouteWithChildren
+  '/me': typeof MeRoute
+  '/configs/public': typeof ConfigsPublicRoute
   '/configs/': typeof ConfigsIndexRoute
   '/configs/$id/default': typeof ConfigsIdDefaultRoute
+  '/configs/$id/save': typeof ConfigsIdSaveRoute
+  '/configs/$id/': typeof ConfigsIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/configs/$id': typeof ConfigsIdRouteWithChildren
+  '/me': typeof MeRoute
+  '/configs/public': typeof ConfigsPublicRoute
   '/configs': typeof ConfigsIndexRoute
   '/configs/$id/default': typeof ConfigsIdDefaultRoute
+  '/configs/$id/save': typeof ConfigsIdSaveRoute
+  '/configs/$id': typeof ConfigsIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/configs/$id': typeof ConfigsIdRouteWithChildren
+  '/me': typeof MeRoute
+  '/configs/public': typeof ConfigsPublicRoute
   '/configs/': typeof ConfigsIndexRoute
   '/configs/$id/default': typeof ConfigsIdDefaultRoute
+  '/configs/$id/save': typeof ConfigsIdSaveRoute
+  '/configs/$id/': typeof ConfigsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/configs/$id' | '/configs/' | '/configs/$id/default'
+  fullPaths:
+    | '/'
+    | '/me'
+    | '/configs/public'
+    | '/configs/'
+    | '/configs/$id/default'
+    | '/configs/$id/save'
+    | '/configs/$id/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/configs/$id' | '/configs' | '/configs/$id/default'
-  id: '__root__' | '/' | '/configs/$id' | '/configs/' | '/configs/$id/default'
+  to:
+    | '/'
+    | '/me'
+    | '/configs/public'
+    | '/configs'
+    | '/configs/$id/default'
+    | '/configs/$id/save'
+    | '/configs/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/me'
+    | '/configs/public'
+    | '/configs/'
+    | '/configs/$id/default'
+    | '/configs/$id/save'
+    | '/configs/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ConfigsIdRoute: typeof ConfigsIdRouteWithChildren
+  MeRoute: typeof MeRoute
+  ConfigsPublicRoute: typeof ConfigsPublicRoute
   ConfigsIndexRoute: typeof ConfigsIndexRoute
+  ConfigsIdDefaultRoute: typeof ConfigsIdDefaultRoute
+  ConfigsIdSaveRoute: typeof ConfigsIdSaveRoute
+  ConfigsIdIndexRoute: typeof ConfigsIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -77,6 +130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/configs/': {
       id: '/configs/'
       path: '/configs'
@@ -84,39 +144,45 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfigsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/configs/$id': {
-      id: '/configs/$id'
+    '/configs/public': {
+      id: '/configs/public'
+      path: '/configs/public'
+      fullPath: '/configs/public'
+      preLoaderRoute: typeof ConfigsPublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configs/$id/': {
+      id: '/configs/$id/'
       path: '/configs/$id'
-      fullPath: '/configs/$id'
-      preLoaderRoute: typeof ConfigsIdRouteImport
+      fullPath: '/configs/$id/'
+      preLoaderRoute: typeof ConfigsIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configs/$id/default': {
       id: '/configs/$id/default'
-      path: '/default'
+      path: '/configs/$id/default'
       fullPath: '/configs/$id/default'
       preLoaderRoute: typeof ConfigsIdDefaultRouteImport
-      parentRoute: typeof ConfigsIdRoute
+      parentRoute: typeof rootRouteImport
+    }
+    '/configs/$id/save': {
+      id: '/configs/$id/save'
+      path: '/configs/$id/save'
+      fullPath: '/configs/$id/save'
+      preLoaderRoute: typeof ConfigsIdSaveRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface ConfigsIdRouteChildren {
-  ConfigsIdDefaultRoute: typeof ConfigsIdDefaultRoute
-}
-
-const ConfigsIdRouteChildren: ConfigsIdRouteChildren = {
-  ConfigsIdDefaultRoute: ConfigsIdDefaultRoute,
-}
-
-const ConfigsIdRouteWithChildren = ConfigsIdRoute._addFileChildren(
-  ConfigsIdRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ConfigsIdRoute: ConfigsIdRouteWithChildren,
+  MeRoute: MeRoute,
+  ConfigsPublicRoute: ConfigsPublicRoute,
   ConfigsIndexRoute: ConfigsIndexRoute,
+  ConfigsIdDefaultRoute: ConfigsIdDefaultRoute,
+  ConfigsIdSaveRoute: ConfigsIdSaveRoute,
+  ConfigsIdIndexRoute: ConfigsIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

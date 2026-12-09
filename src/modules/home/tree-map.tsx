@@ -4,9 +4,13 @@ import type { ArcgisFeatureTable } from "@arcgis/map-components/components/arcgi
 
 import { whenOnce } from "@arcgis/core/core/reactiveUtils";
 import FeatureLayer from "@arcgis/core/layers/FeatureLayer";
+import { useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { Button } from "@/common/components/buttons";
+import { useConfig } from "@/common/hooks/api/useConfig";
 import { useConfigs } from "@/common/hooks/api/useConfigs";
+import { useSaveConfig } from "@/common/hooks/api/useSaveConfig";
 import { Configuration } from "@/common/schemas/configs";
 import { configure } from "@/libs/arcgis/configuration";
 import { FEATURE_LAYER_URL } from "@/libs/arcgis/constants";
@@ -33,9 +37,17 @@ export default function TreeMap() {
 
   const { data: configs } = useConfigs();
   // Used on start, and whenever the active config disappears (deleted, unpublished).
-  const fallback = configs.find((c) => c.isDefault) ?? configs[0];
-  const [activeId, setActiveId] = useState(() => fallback?.id);
-  const active = configs.find((c) => c.id === activeId) ?? fallback;
+  const fallback = configs.find((c) => c.isDefault) ?? configs.find((c) => c.isMine) ?? configs[0];
+  // A share link (/?config=id) opens that config. Only fetched when it isn't already in my list.
+  const { config: linkedId } = useSearch({ from: "/" });
+  const inList = (id?: string) => configs.some((c) => c.id === id);
+  const linked = useConfig(linkedId && !inList(linkedId) ? linkedId : undefined);
+  const saveConfig = useSaveConfig();
+
+  const [activeId, setActiveId] = useState(() => linkedId ?? fallback?.id);
+  const visitor = linked.data?.id === activeId && !inList(activeId) ? linked.data : undefined;
+  const active = configs.find((c) => c.id === activeId) ?? visitor ?? fallback;
+  const deadLink = linked.isError && activeId === linkedId;
   const [draft, setDraft] = useState<Configuration | null>(null); // unsaved edits from the editor
 
   useEffect(() => {
@@ -103,6 +115,28 @@ export default function TreeMap() {
         onPreview={handlePreview}
       />
       <main className="flex min-w-0 flex-1 flex-col">
+        {(visitor || deadLink) && (
+          <div className="flex items-center gap-3 border-b border-line bg-panel px-4 py-2 text-sm">
+            {visitor ? (
+              <>
+                <p className="flex-1">
+                  Viewing <strong>{visitor.name}</strong> by {visitor.owner}
+                </p>
+                <Button
+                  size="sm"
+                  loading={saveConfig.isPending}
+                  onClick={() => saveConfig.mutate({ id: visitor.id, save: true })}
+                >
+                  Save to my list
+                </Button>
+              </>
+            ) : (
+              <p className="flex-1 text-slate-600">
+                This link points to a config that's private or deleted. Showing your default.
+              </p>
+            )}
+          </div>
+        )}
         <arcgis-map
           id="map"
           basemap="topo-vector"

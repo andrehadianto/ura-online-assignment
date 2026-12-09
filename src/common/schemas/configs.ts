@@ -75,9 +75,17 @@ export const configurationPatchSchema = configurationCreateSchema
   })
   .partial();
 
+// GET /configs/public. Query strings arrive as text, hence coerce on offset.
+export const browseQuerySchema = z.object({
+  q: z.string().trim().max(60).default(""),
+  sort: z.enum(["saves", "newest"]).default("saves"),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
 export type SizeStop = z.infer<typeof sizeStopSchema>;
 export type ColorStop = z.infer<typeof colorStopSchema>;
 export type LandscapeTreeField = z.infer<typeof landscapeTreeFieldSchema>;
 export type Configuration = z.infer<typeof configurationSchema>;
 export type ConfigurationCreate = z.infer<typeof configurationCreateSchema>;
 export type ConfigurationPatch = z.infer<typeof configurationPatchSchema>;
+export type BrowseQuery = z.infer<typeof browseQuerySchema>;

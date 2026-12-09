@@ -100,7 +100,7 @@ export const ConfigEditor = ({ config, onBack, onPreview, onCreated, actions }: 
         ) : (
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">{config.name}</h2>
-            {config.visibility === "public" ? <Tag tone="info">Published</Tag> : <Tag>Only me</Tag>}
+            {config.visibility === "public" ? <Tag tone="accent">Public</Tag> : <Tag>Private</Tag>}
           </div>
         )}
       </header>

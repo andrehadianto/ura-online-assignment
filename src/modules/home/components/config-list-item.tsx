@@ -5,7 +5,7 @@ import { Tag } from "@/common/components/tags";
 import { Configuration } from "@/common/schemas/configs";
 import { cn } from "@/libs/cn";
 
-const describe = ({ symbolConfig: s, tableConfig: t }: Configuration) => {
+export const describe = ({ symbolConfig: s, tableConfig: t }: Configuration) => {
   return [
     s.color && `Colour by ${s.color.field}`,
     s.size && `Size by ${s.size.field}`,
@@ -22,7 +22,7 @@ const DOTS = [
   { x: 4, y: 17, size: 6, mix: 60 },
 ];
 
-const Swatch = ({ config }: { config: Configuration }) => {
+export const Swatch = ({ config }: { config: Configuration }) => {
   const stops = config.symbolConfig.color?.stops;
   const hue = stops?.[stops.length - 1]?.color ?? "var(--color-slate-500)";
   return (
@@ -43,6 +43,18 @@ const Swatch = ({ config }: { config: Configuration }) => {
     </span>
   );
 };
+
+// Saved cards say whose config it is; my public ones say how many people saved it.
+const meta = (c: SavedConfig) =>
+  [
+    !c.isMine && `by ${c.owner}`,
+    describe(c.config),
+    c.isMine &&
+      c.visibility === "public" &&
+      `${c.saveCount} ${c.saveCount === 1 ? "save" : "saves"}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 export type CardAction = { label: string; onClick: () => void; tone?: "danger" };
 
@@ -74,12 +86,12 @@ export const ConfigListItem = ({ config, active, onSelect, actions }: Props) => 
             {config.isDefault && <Tag>Default</Tag>}
             {config.isMine &&
               (config.visibility === "public" ? (
-                <Tag tone="accent">Published</Tag>
+                <Tag tone="accent">Public</Tag>
               ) : (
-                <Tag>Only me</Tag>
+                <Tag>Private</Tag>
               ))}
           </span>
-          <span className="truncate text-xs text-slate-500">{describe(config.config)}</span>
+          <span className="truncate text-xs text-slate-500">{meta(config)}</span>
         </span>
       </button>
 
