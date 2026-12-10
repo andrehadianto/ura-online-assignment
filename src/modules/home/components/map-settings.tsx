@@ -66,7 +66,7 @@ export const MapSettings = ({ form }: { form: UseFormReturn<Configuration> }) =>
       <Section
         title="Colour"
         description="Continuous ramp across a numeric field"
-        enabled={!!color}
+        enabled={!!color?.field}
         changed={!!dirtyFields.symbolConfig?.color}
         onToggle={(on) =>
           setValue("symbolConfig.color", on ? DEFAULT_COLOR : undefined, { shouldDirty: true })
@@ -112,7 +112,7 @@ export const MapSettings = ({ form }: { form: UseFormReturn<Configuration> }) =>
       <Section
         title="Size"
         description="Scale points by a numeric field"
-        enabled={!!size}
+        enabled={!!size?.field}
         changed={!!dirtyFields.symbolConfig?.size}
         onToggle={(on) =>
           setValue("symbolConfig.size", on ? DEFAULT_SIZE : undefined, { shouldDirty: true })

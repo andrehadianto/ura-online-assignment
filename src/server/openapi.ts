@@ -88,12 +88,14 @@ export const openapi = {
     "/configs": {
       get: {
         tags: ["configs"],
-        summary: "My list: my configs plus published ones I saved",
+        summary: "Fetch all configs: my own and the ones I have saved.",
+        description: "Saved configs only appear while their owner keeps them published.",
         responses: { 200: ok("My list", { type: "array", items: ref("SavedConfig") }) },
       },
       post: {
         tags: ["configs"],
-        summary: "Create a config. It starts private.",
+        summary: "Create a private config.",
+        description: "New configs start private. Publish one with PATCH `visibility: public`.",
         requestBody: body("ConfigurationCreate"),
         responses: { 201: ok("Created", ref("SavedConfig")), 400: R400 },
       },
@@ -101,7 +103,9 @@ export const openapi = {
     "/configs/public": {
       get: {
         tags: ["browse"],
-        summary: "Browse published configs, 20 per page",
+        summary: "Browse published configs, 20 per page.",
+        description:
+          "`q` is a fuzzy match on the name. Pass the returned `nextOffset` as `offset` for the next page; it is null on the last page.",
         parameters: browseParams,
         responses: { 200: ok("One page", ref("BrowsePage")), 400: R400 },
       },
@@ -110,18 +114,24 @@ export const openapi = {
       parameters: [idParam],
       get: {
         tags: ["configs"],
-        summary: "One config: mine, or anyone's published one",
+        summary: "Fetch the detail of a config.",
+        description:
+          "Works for my own configs and anyone's published config. This is what a share link loads.",
         responses: { 200: ok("The config", ref("SavedConfig")), 404: R404 },
       },
       patch: {
         tags: ["configs"],
-        summary: "Rename, edit, publish or unpublish. Owner only.",
+        summary: "Edit a config. Only allowed for the config's owner.",
+        description:
+          "Send only the fields to change: name, config, or visibility (publish or unpublish).",
         requestBody: body("ConfigurationPatch"),
         responses: { 200: ok("Updated", ref("SavedConfig")), 400: R400, 404: R404 },
       },
       delete: {
         tags: ["configs"],
-        summary: "Delete. Owner only.",
+        summary: "Delete a config. Only allowed for the config's owner.",
+        description:
+          "Also removes it from everyone's saved list and clears it as anyone's default.",
         responses: { 204: ok("Deleted"), 404: R404 },
       },
     },
@@ -129,7 +139,8 @@ export const openapi = {
       parameters: [idParam],
       put: {
         tags: ["configs"],
-        summary: "Make it my default. It must be in my list.",
+        summary: "Make a config the default config.",
+        description: "The config must be in my list: one of mine, or one I saved.",
         responses: { 204: ok("Set"), 404: R404 },
       },
     },
@@ -137,24 +148,28 @@ export const openapi = {
       parameters: [idParam],
       put: {
         tags: ["browse"],
-        summary: "Save someone else's published config to my list",
+        summary: "Save a published config.",
+        description:
+          "Adds someone else's published config to my list. Saving my own config is a 404.",
         responses: { 204: ok("Saved"), 404: R404 },
       },
       delete: {
         tags: ["browse"],
-        summary: "Remove a saved config from my list",
+        summary: "Unsave a published config.",
+        description: "If it was my default, I no longer have one.",
         responses: { 204: ok("Removed") },
       },
     },
     "/me": {
       get: {
         tags: ["me"],
-        summary: "My name and tag",
+        summary: "Get my name and tag.",
         responses: { 200: ok("Me", ref("Me")) },
       },
       patch: {
         tags: ["me"],
-        summary: "Change my name. Empty clears it.",
+        summary: "Change my name.",
+        description: "An empty name clears it, and I show as `anon#tag`.",
         requestBody: body("MePatch"),
         responses: { 200: ok("Me", ref("Me")), 400: R400 },
       },

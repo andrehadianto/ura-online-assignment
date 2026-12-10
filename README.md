@@ -1,51 +1,92 @@
-# Configurable Trees
+# URA Online Assignment - Configurable Trees
 
-To run the app:
+A web map of the open Landscape Trees data from [ArcGIS Online's Living Atlas](https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/Landscape_Trees/FeatureServer/0).
+
+User can set how trees look on the map (colour and size by a numeric field) and how the attribute table looks (which columns show, in what order). The configurations are stored by a backend API in SQLite.
+
+- Every new user starts with a "Starter" configuration as their default, and can make any configuration in their list the default instead.
+- Users can create a configuration, name it, preview it on the map, and save it. It's in their list the next time they open the app.
+- User's configuration is private until its owner publishes it. Published configurations get a share link and appear in the marketplace, where others save them to their own list. Saved configurations follow the owner's later edits.
+
+## Local setup instructions
+
+To run the app (Node 22.13 or newer, for the built-in `node:sqlite`):
 
 ```sh
 > pnpm install
-> pnpm run dev
+> pnpm dev
 ```
 
-This is a simple web mapping application that visualizes the open Landscape Trees data available on ArcGIS Online's Living Atlas (https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/Landscape_Trees/FeatureServer/0).
+The server creates the database at `data/app.db` on first use, with demo users and published configs. Set `DB_PATH` to put it elsewhere. Delete `data/` to start fresh.
 
-You can visit the link above to explore the feature service and its fields.
+## API documentation
 
-A function to configure the attribute table and visualization from a fixed data format has been provided in `configuration.ts`, along with the schema. A sample usage is found in `App.tsx`.
+Every route reads the `device_id` cookie, and sets it on the first visit. Read more about `device_id` auth below.
 
-The map is rendered using the [ArcGIS Maps SDK for Javascript](https://developers.arcgis.com/javascript/latest/), using the `@arcgis/core` and `@arcgis/map-components` web components.
+⚠️ Interactive docs (Swagger UI) are at [localhost:5173/docs](http://localhost:5173/docs) while `pnpm dev` runs.
 
-# Thought Processes
+| Method | Path                                            | What it does                                        |
+| ------ | ----------------------------------------------- | --------------------------------------------------- |
+| GET    | `/configs`                                      | Fetch all configs: my own and the one I have saved. |
+| POST   | `/configs`                                      | Create private a config.                            |
+| GET    | `/configs/:id`                                  | Fetch the detail of a config.                       |
+| PATCH  | `/configs/:id`                                  | Edit a config. Only allowed for config's owner.     |
+| DELETE | `/configs/:id`                                  | Delete a config. Only allowed for config's owner    |
+| PUT    | `/configs/:id/default`                          | Make a saved config the default config.             |
+| PUT    | `/configs/:id/save`                             | Save a published config.                            |
+| DELETE | `/configs/:id/save`                             | Unsave a published config.                          |
+| GET    | `/configs/public?q=&sort=saves\|newest&offset=` | Browse published configs, 20 per page.              |
+| GET    | `/me`                                           | Get my name and tag.                                |
+| PATCH  | `/me`                                           | Change my name.                                     |
 
-## The First Step
+## Significant changes to the starter app
 
-1. Assignment requires me to have a backend and maybe a local db to support creating-custom-config/sharing-custom-config/default-config-for-each-user
-2. Vite SPA doesnt support backend. doesnt make sense to spin a new backend for a small scale API.
-3. Refactor Vite SPA to tanstack-start fullstack framework.
+1. Refactor Vite SPA to TanStack Start to make use its fullstack framework. This means that I dont need to set up a separate backend application.
+2. Using tailwindcss to style the app since I'm more used to it.
 
-- tanstack-start is client-first framework. seeing configurable-map, i'm imagining an app product a company bought. i dont need to prioritise SEO, and should be prioritising smooth and seamless experience to the users
+## Assumptions
 
-4. Enforcing linting and formatting for better multi-dev experience. uses oxc rather than prettier/eslint for its blazing speed performance (since it's written in Rust)
-5. Added tailwind since that's what I'm used to.
-6. This sets my coding environment.
+1. Users are trusted internal colleagues. Auth is simplified to device cookie identity.
+2. Traffic is low. No caching/rate-limiter is implemented.
+3. Every users are defaulted to the same starter configuration. Each user can set their own new default configuration (be it from public, or the one they make themselves)
+4. At a bigger scale, I'm imagining this web application to be a database of free information. All public configurations can be browsed like a marketplace.
+5. For this assignment, the project is a small scale app. One SQLite file is enough to handle the configs and users. This will make setting up the project to be easier too.
+6. App is desktop only. Mobile responsiveness is not prioritised.
+7. All users are in the same workspace. Everyone can see all public shared configurations.
 
-## Planning
+## Trade-offs
 
-1. backend needs to be able to do the following:
+1. TanStack Start over nextjs to utilise pure client-side web page. This improves overall performance as the client handles the interactions.
+2. TanStack Start for fullstack framework over a separate backend application to simplify development process.
+3. Simple SQLite over postgres to simplify local setup. I dont want to use docker/containerisation to prevent possible issues when setting up.
 
-- have a default (symbology and attribute display) configuration
-- create a new configuration
-- update existing configuration
-- delete existing configuration
-- set a new configuration as default
-- share existing configuration
+## Known Limitations
 
-2. to keep it simple, will make use of localStorage, browser's built-in key-value storage to store the configs
+1. With the current cookie identity setup, the user auth will only last for 1 year, in which the account will expire after.
+2. The webapp supports only desktop view.
+3. No unit tests or e2e testing.
+4. share ID is very long. rather than sharing the actual id, there could be a link shortener logic.
 
-3. to make it share-able, i'm thinking of base64 encoding. to make it fancier, i can even add a secret salt before hashing, keeping it short to 8 character combination for each configuration.
+## Further improvements
 
-4. with more time, I'd focus on the UIUX. I'll utilise mobbin's mcp and my personal figma-mcp-bridge to mock some designs on figma.
+1. Better UIUX experience, with more fluid animations.
+2. Improve openstreetmap library, to make its control smoother.
+3. Use real postgres to better handle scaling.
+4. Better auth system, with actual login and/or SSO.
+5. Unit testing / e2e testing.
+6. Add layout responsiveness to handle mobile/tablet users.
+7. Current direction is quite unclear. I'm having some thoughts of going into a social-media direction, where there'll be better user profile aspects and sharings (therefore the `save` analytics for each configs), but it will probably be better to go in the analytical/research direction, where we forego the social aspect and further improve the small details that will improve the user experience when using this app. Perhaps something like adding notes to selected tree, sharable note that other user can see and take note, a trigger to actual alert when a tree has not been updated/missing.
 
-5. I'll create a proper AGENTS.md guideline for the UIUX implementation and use AI to work on the components.
+## Architecture
 
-## What I did
+![Architecture](docs/architecture.png)
+
+# AI Usage Disclosures
+
+- Uses Claude with mobbin mcp and my own local figma mcp bridge to generate mock design inspirations.
+- Uses Claude to generate common components, inspired by my previous works.
+- AI-assisted development to integrate the overall UI. (Researching, developing, debugging)
+- Uses Claude to modify arcgis .css files to sync its design.
+- Uses Claude to setup swagger for API documentation.
+- Rejected Claude's design pattern on project structure. Through the use of few-shot prompting discussion, I am able to redirect the implementation structure to the one I want.
+- Accepted Claude's approach on DB calls for SQLite.
