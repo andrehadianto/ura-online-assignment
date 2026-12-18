@@ -8,11 +8,11 @@ export const Route = createFileRoute("/configs/$id/save")({
   server: {
     handlers: {
       PUT: async ({ params }) =>
-        saveConfig(params.id, getDeviceId())
+        (await saveConfig(params.id, await getDeviceId()))
           ? new Response(null, { status: 204 })
           : new Response("Not found", { status: 404 }),
       DELETE: async ({ params }) => {
-        unsaveConfig(params.id, getDeviceId());
+        await unsaveConfig(params.id, await getDeviceId());
         return new Response(null, { status: 204 });
       },
     },

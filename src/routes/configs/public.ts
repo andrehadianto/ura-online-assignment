@@ -12,7 +12,7 @@ export const Route = createFileRoute("/configs/public")({
         const params = Object.fromEntries(new URL(request.url).searchParams);
         const parsed = browseQuerySchema.safeParse(params);
         if (!parsed.success) return Response.json(parsed.error.issues, { status: 400 });
-        return Response.json(browseConfigs(getDeviceId(), parsed.data));
+        return Response.json(await browseConfigs(await getDeviceId(), parsed.data));
       },
     },
   },

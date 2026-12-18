@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "configurable-map",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@tanstack/react-start/server-entry",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "configurable-map",
+      "database_id": "d7ca5a5b-ca23-456a-a2a6-c4d3687b0ebb",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

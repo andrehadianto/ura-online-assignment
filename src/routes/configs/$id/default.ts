@@ -7,7 +7,7 @@ export const Route = createFileRoute("/configs/$id/default")({
   server: {
     handlers: {
       PUT: async ({ params }) =>
-        setDefault(params.id, getDeviceId())
+        (await setDefault(params.id, await getDeviceId()))
           ? new Response(null, { status: 204 })
           : new Response("Not found", { status: 404 }),
     },
